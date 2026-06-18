@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>만다라트 — 목표 달성 플래너</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1d1d1f;--ink-muted:#7a7a7a;--canvas:#ffffff;--parchment:#f5f5f7;
+  --blue:#0066cc;--blue-focus:#0071e3;--blue-light:#dceeff;
+  --hairline:#e0e0e0;--radius:10px;
+}
+html,body{height:100%;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;background:var(--parchment);color:var(--ink)}
+
+/* ── Quote bar ── */
+#quote-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(0,0,0,0.88);
+  padding:10px 20px;min-height:56px;
+  display:flex;align-items:center;justify-content:center;
+}
+#quote-text{text-align:center;max-width:700px;transition:opacity 0.5s}
+#quote-text .kr{color:#f5f5f7;font-size:13px;font-weight:500;line-height:1.5}
+#quote-text .en{color:#8e8e93;font-style:italic;font-size:11px;margin-top:2px}
+#quote-text .author{color:#636366;font-size:11px;margin-top:2px}
+
+/* ── Layout ── */
+#app{max-width:740px;margin:0 auto;padding:32px 20px 64px}
+.screen{display:none}
+.screen.active{display:block}
+
+/* ── Typography ── */
+.step-badge{
+  display:inline-block;background:var(--blue-light);color:var(--blue);
+  font-size:11px;font-weight:600;padding:3px 12px;border-radius:20px;margin-bottom:16px;
+  letter-spacing:0.3px;
+}
+.page-title{font-size:30px;font-weight:600;letter-spacing:-0.4px;line-height:1.2;margin-bottom:8px}
+.page-sub{font-size:15px;color:var(--ink-muted);margin-bottom:28px;line-height:1.6}
+.goal-preview{
+  background:var(--blue-light);border-left:3px solid var(--blue);
+  border-radius:var(--radius);padding:14px 18px;margin-bottom:24px;
+  font-size:15px;font-weight:500;color:var(--blue);
+}
+
+/* ── Form ── */
+.inp{
+  width:100%;border:1.5px solid var(--hairline);border-radius:var(--radius);
+  padding:13px 16px;font-size:15px;background:var(--canvas);color:var(--ink);
+  outline:none;transition:border-color 0.2s;resize:none;font-family:inherit;
+}
+.inp:focus{border-color:var(--blue)}
+.grid8{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cell-label{font-size:12px;color:var(--ink-muted);margin-bottom:5px;font-weight:500}
+
+/* ── Buttons ── */
+.btn-primary{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--blue);color:#fff;border:none;
+  padding:14px 28px;border-radius:var(--radius);font-size:15px;font-weight:500;
+  cursor:pointer;transition:background 0.15s,transform 0.1s;font-family:inherit;
+}
+.btn-primary:hover{background:var(--blue-focus)}
+.btn-primary:active{transform:scale(0.98)}
+.btn-ghost{
+  background:none;border:1.5px solid var(--hairline);color:var(--ink-muted);
+  padding:12px 22px;border-radius:var(--radius);font-size:14px;
+  cursor:pointer;font-family:inherit;transition:border-color 0.2s,color 0.2s;
+}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.nav-row{display:flex;gap:12px;margin-top:24px;align-items:center}
+
+/* ── Progress dots ── */
+.progress-dots{display:flex;gap:7px;margin-bottom:28px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--hairline)}
+.dot.done{background:var(--blue)}
+.dot.active{background:var(--blue);box-shadow:0 0 0 3px var(--blue-light)}
+
+/* ── Mandalart grid ── */
+.mandala-wrap{overflow-x:auto;padding:2px;border-radius:10px}
+.mandala-grid{
+  display:grid;grid-template-columns:repeat(9,1fr);
+  gap:3px;background:#cccccc;
+  border:3px solid #cccccc;border-radius:8px;
+  min-width:576px;
+}
+.mc{
+  background:var(--canvas);padding:5px 4px;min-height:60px;
+  font-size:10px;line-height:1.35;word-break:break-all;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;cursor:pointer;position:relative;
+  transition:filter 0.1s;color:var(--ink);
+}
+.mc:hover{filter:brightness(0.94)}
+.mc.core{font-weight:700;font-size:11px}
+.mc.mid{font-weight:600;font-size:10px}
+.mc-edit{
+  position:absolute;inset:0;width:100%;height:100%;
+  background:rgba(255,255,255,0.97);border:2px solid var(--blue);
+  font-size:10px;text-align:center;padding:4px;
+  resize:none;outline:none;font-family:inherit;z-index:10;border-radius:0;
+}
+
+/* ── Color picker ── */
+.color-section{margin-bottom:16px}
+.color-section-label{font-size:13px;color:var(--ink-muted);margin-bottom:8px}
+.color-picker-row{display:flex;flex-wrap:wrap;gap:8px}
+.color-swatch{
+  width:30px;height:30px;border-radius:7px;cursor:pointer;
+  border:2px solid transparent;transition:transform 0.1s,border-color 0.1s;
+}
+.color-swatch.sel{border-color:#1d1d1f;transform:scale(1.18)}
+.color-swatch:hover{transform:scale(1.12)}
+
+/* ── Legend ── */
+.legend-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-muted)}
+.legend-dot{width:14px;height:14px;border-radius:3px;flex-shrink:0;border:1px solid rgba(0,0,0,0.08)}
+
+/* ── Action buttons ── */
+.action-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn-action{
+  display:inline-flex;align-items:center;gap:7px;
+  border:1.5px solid var(--hairline);background:var(--canvas);
+  padding:10px 18px;border-radius:var(--radius);font-size:13px;
+  cursor:pointer;font-family:inherit;color:var(--ink);
+  transition:border-color 0.15s,color 0.15s;
+}
+.btn-action:hover{border-color:var(--blue);color:var(--blue)}
+.btn-action svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+
+<!-- Quote bar -->
+<div id="quote-bar">
+  <div id="quote-text">
+    <div class="kr"></div>
+    <div class="en"></div>
+    <div class="author"></div>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- STEP 1: 핵심 목표 -->
+  <div class="screen active" id="s1">
+    <div class="step-badge">STEP 1 / 10</div>
+    <h1 class="page-title">당신의 목표는<br>무엇인가요?</h1>
+    <p class="page-sub">인생의 목표 혹은 일정 기간 이루고 싶은 핵심 목표를 적어주세요.</p>
+    <textarea class="inp" id="inp-core" rows="3" placeholder="예) 2025년 의사고시 합격, 건강한 삶 만들기 …"></textarea>
+    <div class="nav-row">
+      <button class="btn-primary" onclick="goStep2()">다음 →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: 8가지 중간 목표 -->
+  <div class="screen" id="s2">
+    <div class="step-badge">STEP 2 / 10</div>
+    <h1 class="page-title">목표를 이룰<br>8가지 방안</h1>
+    <div class="goal-preview" id="core-preview"></div>
+    <p class="page-sub">이 목표를 달성하기 위한 구체적인 방안 8가지를 입력해주세요.</p>
+    <div class="grid8" id="grid-mids"></div>
+    <div class="nav-row">
+      <button class="btn-ghost" onclick="goScreen('s1','s2')">← 이전</button>
+      <button class="btn-primary" onclick="goStep3()">다음 →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3–10: 세부 방안 (8페이지) -->
+  <div id="sub-screens"></div>
+
+  <!-- RESULT -->
+  <div class="screen" id="result-screen">
+    <h1 class="page-title">만다라트 완성!</h1>
+    <p class="page-sub">각 칸을 클릭하면 바로 수정할 수 있어요.</p>
+
+    <div class="color-section">
+      <div class="color-section-label">중간목표 칸 색상 선택</div>
+      <div class="color-picker-row" id="mid-color-picker"></div>
+    </div>
+
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-dot" id="legend-core" style="background:#1d1d1f"></div>핵심목표</div>
+      <div class="legend-item"><div class="legend-dot" id="legend-mid"></div>중간목표</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ffffff"></div>세부방안</div>
+    </div>
+
+    <div class="mandala-wrap">
+      <div class="mandala-grid" id="mandala"></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-action" onclick="downloadJPG()">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        JPG 저장
+      </button>
+      <button class="btn-action" onclick="copyURL()">
+        <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        URL 복사
+      </button>
+      <button class="btn-action" onclick="shareKakao()">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.03 3 3 6.36 3 10.5c0 2.64 1.59 4.97 4 6.37l-.9 3.29 3.69-2.14A10.6 10.6 0 0 0 12 18c4.97 0 9-3.36 9-7.5S16.97 3 12 3z"/></svg>
+        카카오톡
+      </button>
+      <button class="btn-action" onclick="shareInsta()">
+        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        인스타그램
+      </button>
+      <button class="btn-action" onclick="shareX()">
+        <svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20L20 4"/></svg>
+        X (트위터)
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── Quotes ── */
+const QUOTES=[
+  {kr:"성공은 영원하지 않고 실패도 치명적이지 않다. 중요한 것은 계속 나아가는 용기다.",en:"Success is not final, failure is not fatal.",author:"— Winston Churchill"},
+  {kr:"모든 일은 끝나기 전까지는 불가능해 보인다.",en:"It always seems impossible until it's done.",author:"— Nelson Mandela"},
+  {kr:"미래는 오늘 당신이 무엇을 하는가에 달려 있다.",en:"The future depends on what you do today.",author:"— Mahatma Gandhi"},
+  {kr:"어려움의 한가운데에는 기회가 있다.",en:"In the middle of difficulty lies opportunity.",author:"— Albert Einstein"},
+  {kr:"인생은 다른 계획을 세우느라 바쁠 때 일어나는 것이다.",en:"Life is what happens when you're busy making other plans.",author:"— John Lennon"},
+  {kr:"천 리 길도 한 걸음부터 시작된다.",en:"The journey of a thousand miles begins with one step.",author:"— Lao Tzu"},
+  {kr:"자신을 아는 것이 모든 지혜의 시작이다.",en:"Knowing yourself is the beginning of all wisdom.",author:"— Aristotle"},
+  {kr:"잘 말하는 것보다 잘 실천하는 것이 낫다.",en:"Well done is better than well said.",author:"— Benjamin Franklin"},
+  {kr:"잃어버린 시간은 다시 찾을 수 없다.",en:"Lost time is never found again.",author:"— Benjamin Franklin"},
+  {kr:"할 수 있다고 믿는 순간 이미 절반은 이룬 것이다.",en:"Believe you can and you're halfway there.",author:"— Theodore Roosevelt"},
+  {kr:"당신이 세상에서 보고 싶은 변화가 되어라.",en:"Be the change that you wish to see in the world.",author:"— Mahatma Gandhi"},
+  {kr:"살아야 할 이유를 가진 사람은 거의 모든 어려움을 견딜 수 있다.",en:"He who has a why to live can bear almost any how.",author:"— Friedrich Nietzsche"},
+  {kr:"가장 좋은 탈출구는 정면으로 통과하는 것이다.",en:"The best way out is always through.",author:"— Robert Frost"},
+  {kr:"인생은 자신을 찾는 것이 아니라 자신을 만들어가는 것이다.",en:"Life is about creating yourself.",author:"— George Bernard Shaw"},
+  {kr:"성공한 사람이 되기보다 가치 있는 사람이 되라.",en:"Try not to become a man of success, but a man of value.",author:"— Albert Einstein"},
+  {kr:"시작하는 방법은 말을 멈추고 행동하는 것이다.",en:"The way to get started is to quit talking and begin doing.",author:"— Walt Disney"},
+  {kr:"늘 갈망하라. 늘 우직하게 도전하라.",en:"Stay hungry. Stay foolish.",author:"— Steve Jobs"},
+  {kr:"당신의 시간은 한정되어 있다. 다른 사람의 삶을 사느라 낭비하지 마라.",en:"Your time is limited, don't waste it living someone else's life.",author:"— Steve Jobs"},
+  {kr:"위대한 일을 하는 유일한 방법은 자신이 하는 일을 사랑하는 것이다.",en:"The only way to do great work is to love what you do.",author:"— Steve Jobs"},
+  {kr:"믿음이란 계단 전체가 보이지 않아도 첫걸음을 내딛는 것이다.",en:"Faith is taking the first step even when you don't see the whole staircase.",author:"— Martin Luther King Jr."},
+  {kr:"상처를 지혜로 바꾸어라.",en:"Turn your wounds into wisdom.",author:"— Oprah Winfrey"},
+  {kr:"기회가 문을 두드리지 않는다면 문을 만들어라.",en:"If opportunity doesn't knock, build a door.",author:"— Milton Berle"},
+  {kr:"멈추지만 않는다면 얼마나 천천히 가는지는 중요하지 않다.",en:"It does not matter how slowly you go as long as you do not stop.",author:"— Confucius"},
+  {kr:"당신이 원하는 모든 것은 두려움 너머에 있다.",en:"Everything you've ever wanted is on the other side of fear.",author:"— George Addair"},
+  {kr:"우리는 생각하는 대로 된다.",en:"What we think, we become.",author:"— Buddha"},
+  {kr:"시도하지 않은 슛은 100% 놓친 것이다.",en:"You miss 100% of the shots you don't take.",author:"— Wayne Gretzky"},
+  {kr:"당신이 될 수 있었던 사람이 되기에 결코 늦지 않았다.",en:"It is never too late to be what you might have been.",author:"— George Eliot"},
+  {kr:"인생의 가장 큰 영광은 넘어질 때마다 일어나는 데 있다.",en:"The greatest glory in living lies in rising every time we fall.",author:"— Nelson Mandela"},
+  {kr:"매일 당신을 두렵게 하는 일을 하나씩 하라.",en:"Do one thing every day that scares you.",author:"— Eleanor Roosevelt"},
+  {kr:"내일 죽을 것처럼 살고 영원히 살 것처럼 배워라.",en:"Live as if you were to die tomorrow. Learn as if you were to live forever.",author:"— Mahatma Gandhi"},
+  {kr:"미래를 예측하는 가장 좋은 방법은 미래를 만드는 것이다.",en:"The best way to predict your future is to create it.",author:"— Peter Drucker"},
+  {kr:"물과 같이 되어라, 친구여.",en:"Be water, my friend.",author:"— Bruce Lee"},
+  {kr:"사람들은 당신이 느끼게 한 감정은 잊지 않는다.",en:"People will never forget how you made them feel.",author:"— Maya Angelou"},
+  {kr:"매일을 당신의 걸작으로 만들어라.",en:"Make each day your masterpiece.",author:"— John Wooden"},
+  {kr:"산을 옮기는 사람은 작은 돌을 나르는 것부터 시작한다.",en:"The man who moves a mountain begins by carrying away small stones.",author:"— Confucius"},
+  {kr:"성찰하지 않는 삶은 살 가치가 없다.",en:"An unexamined life is not worth living.",author:"— Socrates"},
+  {kr:"당신이 있는 곳에서, 가진 것으로, 할 수 있는 일을 하라.",en:"Do what you can, with what you have, where you are.",author:"— Theodore Roosevelt"},
+  {kr:"진실을 말하면 기억할 것이 없다.",en:"If you tell the truth, you don't have to remember anything.",author:"— Mark Twain"},
+  {kr:"우리 삶의 목적은 행복해지는 것이다.",en:"The purpose of our lives is to be happy.",author:"— Dalai Lama"},
+  {kr:"인생은 대담한 모험이거나 아무것도 아니다.",en:"Life is either a daring adventure or nothing at all.",author:"— Helen Keller"},
+  {kr:"가장 어두운 밤도 끝나고 태양은 떠오른다.",en:"Even the darkest night will end and the sun will rise.",author:"— Victor Hugo"},
+  {kr:"당신의 동의 없이는 누구도 당신을 열등하게 만들 수 없다.",en:"No one can make you feel inferior without your consent.",author:"— Eleanor Roosevelt"},
+  {kr:"약한 사람은 결코 용서할 수 없다. 용서는 강한 자의 특성이다.",en:"The weak can never forgive. Forgiveness is the attribute of the strong.",author:"— Mahatma Gandhi"},
+  {kr:"사랑이 있는 곳에 삶이 있다.",en:"Where there is love there is life.",author:"— Mahatma Gandhi"},
+  {kr:"행복은 생각과 말과 행동이 조화를 이룰 때 찾아온다.",en:"Happiness is when what you think, say, and do are in harmony.",author:"— Mahatma Gandhi"},
+  {kr:"무엇이 되든 훌륭한 사람이 되어라.",en:"Whatever you are, be a good one.",author:"— Abraham Lincoln"},
+  {kr:"나는 천천히 걷지만 결코 뒤로 걷지 않는다.",en:"I am a slow walker, but I never walk back.",author:"— Abraham Lincoln"},
+  {kr:"경영은 일을 올바르게 하는 것이고, 리더십은 올바른 일을 하는 것이다.",en:"Management is doing things right; leadership is doing the right things.",author:"— Peter Drucker"},
+  {kr:"실수는 인정할 용기만 있다면 언제나 용서받을 수 있다.",en:"Mistakes are always forgivable, if one has the courage to admit them.",author:"— Bruce Lee"},
+  {kr:"마음에 들지 않는 것이 있다면 바꾸어라.",en:"If you don't like something, change it.",author:"— Maya Angelou"},
+];
+
+/* ── Quote rotation ── */
+let qIdx=Math.floor(Math.random()*QUOTES.length);
+function showQuote(){
+  const q=QUOTES[qIdx%QUOTES.length];
+  const el=document.getElementById('quote-text');
+  el.style.opacity=0;
+  setTimeout(()=>{
+    el.querySelector('.kr').textContent=q.kr;
+    el.querySelector('.en').textContent='"'+q.en+'"';
+    el.querySelector('.author').textContent=q.author;
+    el.style.opacity=1;
+  },450);
+  qIdx++;
+}
+showQuote();
+setInterval(showQuote,10000);
+
+/* ── State ── */
+let coreGoal='';
+let midGoals=Array(8).fill('');
+let subs=Array.from({length:8},()=>Array(8).fill(''));
+let midColorIdx=0;
+
+const MID_COLORS=[
+  {name:'블루',    bg:'#dceeff',text:'#0a4a8c'},
+  {name:'민트',    bg:'#d4f5ec',text:'#0a5c44'},
+  {name:'라벤더',  bg:'#ede8ff',text:'#3d2b9c'},
+  {name:'피치',    bg:'#ffe4d6',text:'#8c3a1a'},
+  {name:'레몬',    bg:'#fef9c3',text:'#7a6a00'},
+  {name:'로즈',    bg:'#ffe4ee',text:'#8c1a3c'},
+  {name:'스틸',    bg:'#e8edf2',text:'#3a4a5c'},
+  {name:'오렌지',  bg:'#fff0d6',text:'#8c5200'},
+];
+const CORE_COLOR={bg:'#1d1d1f',text:'#ffffff'};
+
+/* block position for each mid index */
+const MID_BLOCK_POS=[[0,0],[0,1],[0,2],[1,0],[1,2],[2,0],[2,1],[2,2]];
+function midOffset(i){return MID_BLOCK_POS[i];}
+
+/* ── Screen nav ── */
+function goScreen(show,hide){
+  if(hide)document.getElementById(hide).classList.remove('active');
+  document.getElementById(show).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ── Step 1 → 2 ── */
+function goStep2(){
+  const v=document.getElementById('inp-core').value.trim();
+  if(!v){alert('목표를 입력해주세요.');return;}
+  coreGoal=v;
+  document.getElementById('core-preview').textContent='핵심목표: '+coreGoal;
+  const g=document.getElementById('grid-mids');
+  g.innerHTML='';
+  for(let i=0;i<8;i++){
+    const wrap=document.createElement('div');
+    wrap.innerHTML=`<div class="cell-label">방안 ${i+1}</div>
+      <textarea class="inp" rows="2" placeholder="방안 ${i+1}" data-mid="${i}">${midGoals[i]}</textarea>`;
+    g.appendChild(wrap);
+  }
+  goScreen('s2','s1');
+}
+
+/* ── Step 2 → 3 ── */
+function goStep3(){
+  const tas=document.querySelectorAll('#grid-mids textarea');
+  let empty=false;
+  tas.forEach((ta,i)=>{midGoals[i]=ta.value.trim();if(!midGoals[i])empty=true;});
+  if(empty){alert('8가지 방안을 모두 입력해주세요.');return;}
+  buildSubScreens();
+  goScreen('sub-screen-0','s2');
+}
+
+/* ── Build sub screens ── */
+function buildSubScreens(){
+  const cont=document.getElementById('sub-screens');
+  cont.innerHTML='';
+  for(let p=0;p<8;p++){
+    const div=document.createElement('div');
+    div.className='screen';
+    div.id='sub-screen-'+p;
+    const dots=Array.from({length:8},(_,i)=>
+      `<div class="dot${i<p?' done':i===p?' active':''}"></div>`).join('');
+    div.innerHTML=`
+      <div class="step-badge">STEP ${p+3} / 10</div>
+      <h1 class="page-title" style="font-size:23px">"${midGoals[p]}"을<br>이룰 방법은?</h1>
+      <div class="progress-dots">${dots}</div>
+      <div class="grid8" id="grid-sub-${p}"></div>
+      <div class="nav-row">
+        <button class="btn-ghost" onclick="navSub(${p},-1)">← 이전</button>
+        <button class="btn-primary" onclick="navSub(${p},1)">${p===7?'완성하기 ✓':'다음 →'}</button>
+      </div>`;
+    cont.appendChild(div);
+    const g=div.querySelector('#grid-sub-'+p);
+    for(let j=0;j<8;j++){
+      const w=document.createElement('div');
+      w.innerHTML=`<div class="cell-label">세부방안 ${j+1}</div>
+        <textarea class="inp" rows="2" placeholder="방법 ${j+1}" data-p="${p}" data-j="${j}">${subs[p][j]}</textarea>`;
+      g.appendChild(w);
+    }
+  }
+}
+
+/* ── Navigate sub pages ── */
+function navSub(p,dir){
+  const tas=document.querySelectorAll(`#grid-sub-${p} textarea`);
+  if(dir===1){
+    let empty=false;
+    tas.forEach((ta,j)=>{subs[p][j]=ta.value.trim();if(!subs[p][j])empty=true;});
+    if(empty){alert('8가지 방법을 모두 입력해주세요.');return;}
+  } else {
+    tas.forEach((ta,j)=>{subs[p][j]=ta.value.trim();});
+  }
+  if(dir===1&&p===7){buildResult();goScreen('result-screen','sub-screen-7');return;}
+  const nextId='sub-screen-'+(p+dir);
+  const nextEl=document.getElementById(nextId);
+  if(!nextEl){goScreen('s2','sub-screen-'+p);return;}
+  goScreen(nextId,'sub-screen-'+p);
+  if(dir===1)buildSubScreens();
+}
+
+/* ── Build result ── */
+function buildResult(){
+  buildColorPicker();
+  renderGrid();
+}
+
+function buildColorPicker(){
+  const p=document.getElementById('mid-color-picker');
+  p.innerHTML='';
+  MID_COLORS.forEach((c,i)=>{
+    const s=document.createElement('div');
+    s.className='color-swatch'+(i===midColorIdx?' sel':'');
+    s.style.background=c.bg;
+    s.style.borderColor=c.text;
+    s.title=c.name;
+    s.onclick=()=>{midColorIdx=i;buildColorPicker();renderGrid();};
+    p.appendChild(s);
+  });
+  document.getElementById('legend-mid').style.background=MID_COLORS[midColorIdx].bg;
+}
+
+/* ── Render 9x9 grid ── */
+function renderGrid(){
+  const g=document.getElementById('mandala');
+  g.innerHTML='';
+  const cells=Array.from({length:9},()=>Array(9).fill(null));
+
+  /* center block */
+  cells[4][4]={text:coreGoal,type:'core'};
+  for(let i=0;i<8;i++){
+    const [dr,dc]=midOffset(i);
+    cells[3+dr][3+dc]={text:midGoals[i],type:'mid',midIdx:i};
+  }
+
+  /* 8 outer blocks */
+  for(let m=0;m<8;m++){
+    const [br,bc]=MID_BLOCK_POS[m];
+    const br3=br*3,bc3=bc*3;
+    cells[br3+1][bc3+1]={text:midGoals[m],type:'mid',midIdx:m};
+    let si=0;
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+      if(r===1&&c===1)continue;
+      cells[br3+r][bc3+c]={text:subs[m][si],type:'sub',midIdx:m,subIdx:si};
+      si++;
+    }
+  }
+
+  const mc=MID_COLORS[midColorIdx];
+  for(let r=0;r<9;r++){
+    for(let c=0;c<9;c++){
+      const cell=cells[r][c]||{text:'',type:'sub'};
+      const div=document.createElement('div');
+      div.className='mc'+(cell.type==='core'?' core':cell.type==='mid'?' mid':'');
+      div.dataset.r=r;div.dataset.c=c;
+      div.dataset.type=cell.type;
+      if(cell.midIdx!==undefined)div.dataset.midIdx=cell.midIdx;
+      if(cell.subIdx!==undefined)div.dataset.subIdx=cell.subIdx;
+      if(cell.type==='core'){div.style.background=CORE_COLOR.bg;div.style.color=CORE_COLOR.text;}
+      else if(cell.type==='mid'){div.style.background=mc.bg;div.style.color=mc.text;}
+      div.textContent=cell.text||'';
+      div.onclick=startEdit;
+      g.appendChild(div);
+    }
+  }
+}
+
+/* ── Inline cell edit ── */
+function startEdit(e){
+  const div=e.currentTarget;
+  if(div.querySelector('.mc-edit'))return;
+  const ta=document.createElement('textarea');
+  ta.className='mc-edit';
+  ta.value=div.textContent;
+  div.textContent='';
+  div.appendChild(ta);
+  ta.focus();
+  ta.onblur=()=>{
+    const v=ta.value.trim();
+    div.removeChild(ta);
+    div.textContent=v;
+    const type=div.dataset.type;
+    const mi=parseInt(div.dataset.midIdx);
+    const si=parseInt(div.dataset.subIdx);
+    if(type==='core')coreGoal=v;
+    else if(type==='mid'){midGoals[mi]=v;}
+    else subs[mi][si]=v;
+  };
+  ta.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();ta.blur();}};
+}
+
+/* ── Export / Share ── */
+function downloadJPG(){
+  const el=document.getElementById('mandala');
+  html2canvas(el,{scale:2,backgroundColor:'#cccccc',useCORS:true}).then(canvas=>{
+    const a=document.createElement('a');
+    a.download='mandalart.jpg';
+    a.href=canvas.toDataURL('image/jpeg',0.95);
+    a.click();
+  });
+}
+
+function copyURL(){
+  const url=window.location.href;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(url).then(()=>alert('URL이 복사되었습니다.\n공유하고 싶은 곳에 붙여넣기 해주세요.'));
+  } else {
+    prompt('아래 URL을 복사하세요:',url);
+  }
+}
+
+function shareKakao(){
+  alert('JPG를 저장한 뒤 카카오톡에서 공유해주세요!\n\n핵심목표: '+coreGoal);
+}
+
+function shareInsta(){
+  alert('JPG를 저장한 뒤 인스타그램 앱에서 공유해주세요!');
+}
+
+function shareX(){
+  const text=encodeURIComponent('나의 만다라트 목표: '+coreGoal+'\n#만다라트 #목표관리 #Mandalart');
+  window.open('https://twitter.com/intent/tweet?text='+text,'_blank');
+}
+</script>
+</body>
+</html>
