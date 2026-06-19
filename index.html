@@ -2,139 +2,386 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>만다라트 — 목표 달성 플래너</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+/* ══════════════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  --ink:#1d1d1f;--ink-muted:#7a7a7a;--canvas:#ffffff;--parchment:#f5f5f7;
-  --blue:#0066cc;--blue-focus:#0071e3;--blue-light:#dceeff;
-  --hairline:#e0e0e0;--radius:10px;
+  /* iOS system colors */
+  --sys-blue:#007AFF;
+  --sys-blue-dark:#0A84FF;
+  --sys-gray:#8E8E93;
+  --sys-gray2:#AEAEB2;
+  --sys-gray3:#C7C7CC;
+  --sys-gray4:#D1D1D6;
+  --sys-gray5:#E5E5EA;
+  --sys-gray6:#F2F2F7;
+  --sys-label:#000000;
+  --sys-label2:rgba(60,60,67,0.6);
+  --sys-bg:#FFFFFF;
+  --sys-bg2:#F2F2F7;
+  --sys-bg3:#FFFFFF;
+  --radius-lg:18px;
+  --radius-md:12px;
+  --radius-sm:8px;
 }
-html,body{height:100%;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;background:var(--parchment);color:var(--ink)}
+html,body{
+  font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif;
+  background:var(--sys-bg2);
+  color:var(--sys-label);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
 
-/* ── Quote bar ── */
+/* ══════════════════════════════════════════════
+   QUOTE BAR — frosted glass
+══════════════════════════════════════════════ */
 #quote-bar{
-  position:sticky;top:0;z-index:100;
-  background:rgba(0,0,0,0.88);
-  padding:10px 20px;min-height:56px;
+  position:sticky;top:0;z-index:200;
+  background:rgba(28,28,30,0.82);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:0.5px solid rgba(255,255,255,0.12);
+  padding:12px 20px;min-height:58px;
   display:flex;align-items:center;justify-content:center;
 }
-#quote-text{text-align:center;max-width:700px;transition:opacity 0.5s}
-#quote-text .kr{color:#f5f5f7;font-size:13px;font-weight:500;line-height:1.5}
-#quote-text .en{color:#8e8e93;font-style:italic;font-size:11px;margin-top:2px}
-#quote-text .author{color:#636366;font-size:11px;margin-top:2px}
+#quote-text{text-align:center;max-width:640px;transition:opacity 0.5s ease}
+#quote-text .kr{
+  color:#F2F2F7;font-size:13px;font-weight:500;
+  line-height:1.5;letter-spacing:-0.1px;
+}
+#quote-text .en{color:rgba(235,235,245,0.4);font-style:italic;font-size:11px;margin-top:3px}
+#quote-text .author{color:rgba(235,235,245,0.3);font-size:11px;margin-top:2px}
 
-/* ── Layout ── */
-#app{max-width:740px;margin:0 auto;padding:32px 20px 64px}
-.screen{display:none}
-.screen.active{display:block}
+/* ══════════════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════════════ */
+#app{max-width:680px;margin:0 auto;padding:28px 16px 80px}
+.screen{display:none}.screen.active{display:block}
 
-/* ── Typography ── */
+/* ══════════════════════════════════════════════
+   STEP BADGE
+══════════════════════════════════════════════ */
 .step-badge{
-  display:inline-block;background:var(--blue-light);color:var(--blue);
-  font-size:11px;font-weight:600;padding:3px 12px;border-radius:20px;margin-bottom:16px;
-  letter-spacing:0.3px;
-}
-.page-title{font-size:30px;font-weight:600;letter-spacing:-0.4px;line-height:1.2;margin-bottom:8px}
-.page-sub{font-size:15px;color:var(--ink-muted);margin-bottom:28px;line-height:1.6}
-.goal-preview{
-  background:var(--blue-light);border-left:3px solid var(--blue);
-  border-radius:var(--radius);padding:14px 18px;margin-bottom:24px;
-  font-size:15px;font-weight:500;color:var(--blue);
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(0,122,255,0.10);
+  color:var(--sys-blue);
+  font-size:11px;font-weight:600;
+  padding:4px 12px;border-radius:20px;
+  margin-bottom:14px;letter-spacing:0.2px;
 }
 
-/* ── Form ── */
+/* ══════════════════════════════════════════════
+   TYPOGRAPHY
+══════════════════════════════════════════════ */
+.page-title{
+  font-size:32px;font-weight:700;
+  letter-spacing:-0.5px;line-height:1.15;
+  margin-bottom:6px;color:var(--sys-label);
+}
+.page-sub{
+  font-size:15px;color:var(--sys-label2);
+  margin-bottom:28px;line-height:1.6;
+  font-weight:400;
+}
+.goal-card{
+  background:var(--sys-blue);
+  border-radius:var(--radius-md);
+  padding:14px 18px;margin-bottom:24px;
+  font-size:14px;font-weight:600;color:#fff;
+  letter-spacing:-0.1px;
+  box-shadow:0 4px 16px rgba(0,122,255,0.3);
+}
+
+/* ══════════════════════════════════════════════
+   FORM INPUTS — iOS style
+══════════════════════════════════════════════ */
+.inp-group{
+  background:var(--sys-bg);
+  border-radius:var(--radius-md);
+  overflow:hidden;
+  box-shadow:0 1px 0 rgba(0,0,0,0.08),0 0 0 0.5px rgba(0,0,0,0.06);
+  margin-bottom:20px;
+}
 .inp{
-  width:100%;border:1.5px solid var(--hairline);border-radius:var(--radius);
-  padding:13px 16px;font-size:15px;background:var(--canvas);color:var(--ink);
-  outline:none;transition:border-color 0.2s;resize:none;font-family:inherit;
+  width:100%;
+  border:none;border-bottom:0.5px solid var(--sys-gray5);
+  padding:13px 16px;font-size:15px;
+  background:transparent;color:var(--sys-label);
+  outline:none;resize:none;font-family:inherit;
+  transition:background 0.15s;
+  display:block;
 }
-.inp:focus{border-color:var(--blue)}
-.grid8{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.cell-label{font-size:12px;color:var(--ink-muted);margin-bottom:5px;font-weight:500}
+.inp:last-child{border-bottom:none}
+.inp:focus{background:rgba(0,122,255,0.03)}
+.inp::placeholder{color:var(--sys-gray2)}
 
-/* ── Buttons ── */
+.single-inp{
+  background:var(--sys-bg);
+  border-radius:var(--radius-md);
+  border:none;
+  box-shadow:0 1px 0 rgba(0,0,0,0.08),0 0 0 0.5px rgba(0,0,0,0.06);
+}
+
+/* 8칸 라벨 */
+.field-label{
+  font-size:12px;font-weight:600;
+  color:var(--sys-gray);
+  text-transform:uppercase;letter-spacing:0.4px;
+  padding:12px 16px 4px;
+  background:var(--sys-bg);
+  display:block;
+}
+
+/* ══════════════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════════════ */
 .btn-primary{
-  display:inline-flex;align-items:center;gap:7px;
-  background:var(--blue);color:#fff;border:none;
-  padding:14px 28px;border-radius:var(--radius);font-size:15px;font-weight:500;
-  cursor:pointer;transition:background 0.15s,transform 0.1s;font-family:inherit;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--sys-blue);color:#fff;border:none;
+  width:100%;padding:15px;border-radius:var(--radius-md);
+  font-size:16px;font-weight:600;cursor:pointer;
+  font-family:inherit;letter-spacing:-0.1px;
+  transition:opacity 0.15s,transform 0.1s;
+  box-shadow:0 4px 14px rgba(0,122,255,0.35);
+  margin-top:8px;
 }
-.btn-primary:hover{background:var(--blue-focus)}
-.btn-primary:active{transform:scale(0.98)}
+.btn-primary:active{opacity:0.82;transform:scale(0.98)}
+
 .btn-ghost{
-  background:none;border:1.5px solid var(--hairline);color:var(--ink-muted);
-  padding:12px 22px;border-radius:var(--radius);font-size:14px;
-  cursor:pointer;font-family:inherit;transition:border-color 0.2s,color 0.2s;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  background:var(--sys-bg);color:var(--sys-blue);border:none;
+  padding:13px 20px;border-radius:var(--radius-md);
+  font-size:15px;font-weight:500;cursor:pointer;
+  font-family:inherit;
+  box-shadow:0 1px 0 rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.06);
+  transition:opacity 0.15s;
 }
-.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
-.nav-row{display:flex;gap:12px;margin-top:24px;align-items:center}
+.btn-ghost:active{opacity:0.7}
 
-/* ── Progress dots ── */
-.progress-dots{display:flex;gap:7px;margin-bottom:28px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--hairline)}
-.dot.done{background:var(--blue)}
-.dot.active{background:var(--blue);box-shadow:0 0 0 3px var(--blue-light)}
+.nav-row{display:flex;gap:10px;margin-top:20px}
+.nav-row .btn-ghost{flex:0 0 auto}
+.nav-row .btn-primary{flex:1}
 
-/* ── Mandalart grid ── */
-.mandala-wrap{overflow-x:auto;padding:2px;border-radius:10px}
+/* ══════════════════════════════════════════════
+   PROGRESS DOTS
+══════════════════════════════════════════════ */
+.progress-dots{display:flex;gap:6px;margin-bottom:24px;align-items:center}
+.dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--sys-gray4);transition:all 0.2s;
+}
+.dot.done{background:var(--sys-blue);opacity:0.5}
+.dot.active{
+  width:20px;border-radius:4px;
+  background:var(--sys-blue);
+}
+
+/* ══════════════════════════════════════════════
+   RESULT SCREEN
+══════════════════════════════════════════════ */
+#result-screen h1{margin-bottom:4px}
+
+/* ── Color picker section ── */
+.section-card{
+  background:var(--sys-bg);
+  border-radius:var(--radius-lg);
+  padding:18px;margin-bottom:16px;
+  box-shadow:0 1px 0 rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.04);
+}
+.section-title{
+  font-size:13px;font-weight:600;
+  color:var(--sys-gray);
+  text-transform:uppercase;letter-spacing:0.5px;
+  margin-bottom:14px;
+}
+.layer-tab{
+  flex:1;padding:9px 0;border:none;border-radius:9px;
+  font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;
+  background:var(--sys-gray5);color:var(--sys-gray);
+  transition:background 0.15s,color 0.15s;
+}
+.layer-tab.active{
+  background:var(--sys-blue);color:#fff;
+  box-shadow:0 2px 8px rgba(0,122,255,0.3);
+}
+
+/* 미니 블록 선택기 */
+.block-selector-wrap{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:6px;max-width:180px;margin-bottom:16px;
+}
+.bblock{
+  aspect-ratio:1/1;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;cursor:pointer;
+  transition:transform 0.15s,box-shadow 0.15s;
+  /* matte texture */
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 1px 3px rgba(0,0,0,0.12);
+  border:2px solid transparent;
+  user-select:none;
+}
+.bblock:active{transform:scale(0.93)}
+.bblock.sel{
+  border-color:var(--sys-blue);
+  box-shadow:0 0 0 3px rgba(0,122,255,0.22),inset 0 1px 0 rgba(255,255,255,0.35);
+  transform:scale(1.08);
+}
+.bblock.core-block{cursor:default}
+
+/* 팔레트 */
+.palette-grid{
+  display:flex;flex-wrap:wrap;gap:8px;
+}
+.pal-swatch{
+  width:34px;height:34px;border-radius:10px;cursor:pointer;
+  transition:transform 0.12s,box-shadow 0.12s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.5),0 2px 6px rgba(0,0,0,0.15);
+  border:2px solid transparent;
+  position:relative;
+}
+.pal-swatch:active{transform:scale(0.9)}
+.pal-swatch.sel::after{
+  content:'✓';
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:700;
+  color:rgba(0,0,0,0.5);
+}
+.pal-swatch.sel{
+  box-shadow:0 0 0 3px var(--sys-blue),inset 0 1px 0 rgba(255,255,255,0.5);
+  transform:scale(1.12);
+}
+.picker-hint{
+  font-size:12px;color:var(--sys-gray);
+  margin-bottom:10px;line-height:1.4;
+}
+
+/* ══════════════════════════════════════════════
+   MANDALART GRID — Apple matte rounded style
+══════════════════════════════════════════════ */
+.mandala-outer{
+  background:var(--sys-bg);
+  border-radius:var(--radius-lg);
+  padding:10px;
+  box-shadow:0 2px 20px rgba(0,0,0,0.10),0 0 0 0.5px rgba(0,0,0,0.05);
+  margin-bottom:16px;
+}
 .mandala-grid{
-  display:grid;grid-template-columns:repeat(9,1fr);
-  gap:3px;background:#cccccc;
-  border:3px solid #cccccc;border-radius:8px;
-  min-width:576px;
+  display:grid;
+  grid-template-columns:repeat(9,1fr);
+  gap:0;
+  /* 블록 구분선은 border로 */
+  border-radius:12px;
+  overflow:hidden;
+  border:2.5px solid #555;
 }
 .mc{
-  background:var(--canvas);padding:5px 4px;min-height:60px;
-  font-size:10px;line-height:1.35;word-break:break-all;
+  aspect-ratio:1/1;
+  position:relative;
   display:flex;align-items:center;justify-content:center;
-  text-align:center;cursor:pointer;position:relative;
-  transition:filter 0.1s;color:var(--ink);
+  padding:3px;cursor:pointer;overflow:hidden;
+  border:0.5px solid rgba(0,0,0,0.09);
+  transition:filter 0.1s;
 }
-.mc:hover{filter:brightness(0.94)}
-.mc.core{font-weight:700;font-size:11px}
-.mc.mid{font-weight:600;font-size:10px}
+.mc:active{filter:brightness(0.88)}
+
+/* 블록 구분 굵은 선 */
+.mc.bdr{border-right:2.5px solid rgba(0,0,0,0.35)}
+.mc.bdb{border-bottom:2.5px solid rgba(0,0,0,0.35)}
+
+/* 텍스트 */
+.mc-text{
+  width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;
+  font-size:11px; /* JS가 덮어씀 */
+  font-weight:500;
+  line-height:1.25;
+  word-break:break-all;
+  overflow:hidden;
+  padding:2px;
+  pointer-events:none;
+  letter-spacing:-0.2px;
+}
+.mc.core .mc-text{font-weight:800}
+.mc.mid .mc-text{font-weight:700}
+
+/* 인라인 편집 */
 .mc-edit{
-  position:absolute;inset:0;width:100%;height:100%;
-  background:rgba(255,255,255,0.97);border:2px solid var(--blue);
-  font-size:10px;text-align:center;padding:4px;
-  resize:none;outline:none;font-family:inherit;z-index:10;border-radius:0;
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  background:rgba(255,255,255,0.95);
+  border:2px solid var(--sys-blue);
+  font-size:9px;text-align:center;
+  padding:4px;resize:none;outline:none;
+  font-family:inherit;z-index:10;
+  border-radius:0;
 }
 
-/* ── Color picker ── */
-.color-section{margin-bottom:16px}
-.color-section-label{font-size:13px;color:var(--ink-muted);margin-bottom:8px}
-.color-picker-row{display:flex;flex-wrap:wrap;gap:8px}
-.color-swatch{
-  width:30px;height:30px;border-radius:7px;cursor:pointer;
-  border:2px solid transparent;transition:transform 0.1s,border-color 0.1s;
+/* ══════════════════════════════════════════════
+   ACTION BUTTONS
+══════════════════════════════════════════════ */
+.action-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:0;
 }
-.color-swatch.sel{border-color:#1d1d1f;transform:scale(1.18)}
-.color-swatch:hover{transform:scale(1.12)}
-
-/* ── Legend ── */
-.legend-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;align-items:center}
-.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-muted)}
-.legend-dot{width:14px;height:14px;border-radius:3px;flex-shrink:0;border:1px solid rgba(0,0,0,0.08)}
-
-/* ── Action buttons ── */
-.action-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .btn-action{
-  display:inline-flex;align-items:center;gap:7px;
-  border:1.5px solid var(--hairline);background:var(--canvas);
-  padding:10px 18px;border-radius:var(--radius);font-size:13px;
-  cursor:pointer;font-family:inherit;color:var(--ink);
-  transition:border-color 0.15s,color 0.15s;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--sys-bg);
+  border:none;
+  padding:14px;border-radius:var(--radius-md);
+  font-size:13px;font-weight:500;
+  cursor:pointer;font-family:inherit;color:var(--sys-blue);
+  box-shadow:0 1px 0 rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.06);
+  transition:opacity 0.15s,transform 0.1s;
+  letter-spacing:-0.1px;
 }
-.btn-action:hover{border-color:var(--blue);color:var(--blue)}
-.btn-action svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-action:active{opacity:0.65;transform:scale(0.97)}
+.btn-action svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.btn-action.full{grid-column:1/-1}
+
+/* ══════════════════════════════════════════════
+   8-FIELD GRID
+══════════════════════════════════════════════ */
+.fields-card{
+  background:var(--sys-bg);
+  border-radius:var(--radius-md);
+  overflow:hidden;
+  box-shadow:0 1px 0 rgba(0,0,0,0.08),0 0 0 0.5px rgba(0,0,0,0.06);
+}
+.field-row{
+  display:flex;align-items:flex-start;
+  border-bottom:0.5px solid var(--sys-gray5);
+  padding:0;
+}
+.field-row:last-child{border-bottom:none}
+.field-num{
+  width:44px;min-width:44px;
+  padding:14px 0 14px 16px;
+  font-size:15px;font-weight:600;
+  color:var(--sys-blue);
+  line-height:1.4;
+}
+.field-inp{
+  flex:1;border:none;background:transparent;
+  padding:14px 16px 14px 0;
+  font-size:15px;color:var(--sys-label);
+  outline:none;resize:none;font-family:inherit;
+  line-height:1.4;
+}
+.field-inp::placeholder{color:var(--sys-gray2)}
 </style>
 </head>
 <body>
 
-<!-- Quote bar -->
+<!-- ── Quote bar ── -->
 <div id="quote-bar">
   <div id="quote-text">
     <div class="kr"></div>
@@ -150,68 +397,71 @@ html,body{height:100%;font-family:-apple-system,"SF Pro Text",system-ui,sans-ser
     <div class="step-badge">STEP 1 / 10</div>
     <h1 class="page-title">당신의 목표는<br>무엇인가요?</h1>
     <p class="page-sub">인생의 목표 혹은 일정 기간 이루고 싶은 핵심 목표를 적어주세요.</p>
-    <textarea class="inp" id="inp-core" rows="3" placeholder="예) 2025년 의사고시 합격, 건강한 삶 만들기 …"></textarea>
-    <div class="nav-row">
-      <button class="btn-primary" onclick="goStep2()">다음 →</button>
+    <div class="inp-group">
+      <textarea class="inp single-inp" id="inp-core" rows="3"
+        placeholder="예) 올해 의사 국가고시 합격, 건강한 삶 만들기 …"></textarea>
     </div>
+    <button class="btn-primary" onclick="goStep2()">다음</button>
   </div>
 
-  <!-- STEP 2: 8가지 중간 목표 -->
+  <!-- STEP 2: 8가지 방안 -->
   <div class="screen" id="s2">
     <div class="step-badge">STEP 2 / 10</div>
-    <h1 class="page-title">목표를 이룰<br>8가지 방안</h1>
-    <div class="goal-preview" id="core-preview"></div>
+    <h1 class="page-title">8가지 방안</h1>
+    <div class="goal-card" id="core-preview"></div>
     <p class="page-sub">이 목표를 달성하기 위한 구체적인 방안 8가지를 입력해주세요.</p>
-    <div class="grid8" id="grid-mids"></div>
+    <div class="fields-card" id="grid-mids"></div>
     <div class="nav-row">
       <button class="btn-ghost" onclick="goScreen('s1','s2')">← 이전</button>
-      <button class="btn-primary" onclick="goStep3()">다음 →</button>
+      <button class="btn-primary" onclick="goStep3()">다음</button>
     </div>
   </div>
 
-  <!-- STEP 3–10: 세부 방안 (8페이지) -->
+  <!-- STEP 3–10 -->
   <div id="sub-screens"></div>
 
   <!-- RESULT -->
   <div class="screen" id="result-screen">
+    <div class="step-badge">완성</div>
     <h1 class="page-title">만다라트 완성!</h1>
-    <p class="page-sub">각 칸을 클릭하면 바로 수정할 수 있어요.</p>
+    <p class="page-sub">각 칸을 탭하면 바로 수정할 수 있어요.</p>
 
-    <div class="color-section">
-      <div class="color-section-label">중간목표 칸 색상 선택</div>
-      <div class="color-picker-row" id="mid-color-picker"></div>
+    <!-- 색상 선택 -->
+    <div class="section-card">
+      <div class="section-title">색상 선택</div>
+
+      <!-- 레이어 탭 -->
+      <div id="layer-tabs" style="display:flex;gap:8px;margin-bottom:14px">
+        <button id="tab-bg" class="layer-tab active" onclick="switchLayer('bg')">블록 배경색</button>
+        <button id="tab-mid" class="layer-tab" onclick="switchLayer('mid')">중앙 칸 색상</button>
+      </div>
+
+      <p class="picker-hint" id="picker-hint-text">블록 번호를 선택한 뒤 색상을 고르세요.</p>
+      <div class="block-selector-wrap" id="block-selector"></div>
+      <div class="palette-grid" id="palette"></div>
     </div>
 
-    <div class="legend-row">
-      <div class="legend-item"><div class="legend-dot" id="legend-core" style="background:#1d1d1f"></div>핵심목표</div>
-      <div class="legend-item"><div class="legend-dot" id="legend-mid"></div>중간목표</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#ffffff"></div>세부방안</div>
-    </div>
-
-    <div class="mandala-wrap">
+    <!-- 그리드 -->
+    <div class="mandala-outer">
       <div class="mandala-grid" id="mandala"></div>
     </div>
 
-    <div class="action-row">
-      <button class="btn-action" onclick="downloadJPG()">
-        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        JPG 저장
+    <!-- 액션 -->
+    <div class="action-grid">
+      <button class="btn-action full" onclick="downloadJPG()">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>JPG 저장
       </button>
       <button class="btn-action" onclick="copyURL()">
-        <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        URL 복사
-      </button>
-      <button class="btn-action" onclick="shareKakao()">
-        <svg viewBox="0 0 24 24"><path d="M12 3C7.03 3 3 6.36 3 10.5c0 2.64 1.59 4.97 4 6.37l-.9 3.29 3.69-2.14A10.6 10.6 0 0 0 12 18c4.97 0 9-3.36 9-7.5S16.97 3 12 3z"/></svg>
-        카카오톡
-      </button>
-      <button class="btn-action" onclick="shareInsta()">
-        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-        인스타그램
+        <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>URL 복사
       </button>
       <button class="btn-action" onclick="shareX()">
-        <svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20L20 4"/></svg>
-        X (트위터)
+        <svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20L20 4"/></svg>X 공유
+      </button>
+      <button class="btn-action" onclick="shareKakao()">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.03 3 3 6.36 3 10.5c0 2.64 1.59 4.97 4 6.37l-.9 3.29 3.69-2.14A10.6 10.6 0 0 0 12 18c4.97 0 9-3.36 9-7.5S16.97 3 12 3z"/></svg>카카오톡
+      </button>
+      <button class="btn-action" onclick="shareInsta()">
+        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>인스타그램
       </button>
     </div>
   </div>
@@ -219,7 +469,7 @@ html,body{height:100%;font-family:-apple-system,"SF Pro Text",system-ui,sans-ser
 </div>
 
 <script>
-/* ── Quotes ── */
+/* ══ QUOTES ══ */
 const QUOTES=[
   {kr:"성공은 영원하지 않고 실패도 치명적이지 않다. 중요한 것은 계속 나아가는 용기다.",en:"Success is not final, failure is not fatal.",author:"— Winston Churchill"},
   {kr:"모든 일은 끝나기 전까지는 불가능해 보인다.",en:"It always seems impossible until it's done.",author:"— Nelson Mandela"},
@@ -268,12 +518,9 @@ const QUOTES=[
   {kr:"행복은 생각과 말과 행동이 조화를 이룰 때 찾아온다.",en:"Happiness is when what you think, say, and do are in harmony.",author:"— Mahatma Gandhi"},
   {kr:"무엇이 되든 훌륭한 사람이 되어라.",en:"Whatever you are, be a good one.",author:"— Abraham Lincoln"},
   {kr:"나는 천천히 걷지만 결코 뒤로 걷지 않는다.",en:"I am a slow walker, but I never walk back.",author:"— Abraham Lincoln"},
-  {kr:"경영은 일을 올바르게 하는 것이고, 리더십은 올바른 일을 하는 것이다.",en:"Management is doing things right; leadership is doing the right things.",author:"— Peter Drucker"},
   {kr:"실수는 인정할 용기만 있다면 언제나 용서받을 수 있다.",en:"Mistakes are always forgivable, if one has the courage to admit them.",author:"— Bruce Lee"},
   {kr:"마음에 들지 않는 것이 있다면 바꾸어라.",en:"If you don't like something, change it.",author:"— Maya Angelou"},
 ];
-
-/* ── Quote rotation ── */
 let qIdx=Math.floor(Math.random()*QUOTES.length);
 function showQuote(){
   const q=QUOTES[qIdx%QUOTES.length];
@@ -290,55 +537,87 @@ function showQuote(){
 showQuote();
 setInterval(showQuote,10000);
 
-/* ── State ── */
+/* ══ STATE ══ */
 let coreGoal='';
 let midGoals=Array(8).fill('');
 let subs=Array.from({length:8},()=>Array(8).fill(''));
-let midColorIdx=0;
 
-const MID_COLORS=[
-  {name:'블루',    bg:'#dceeff',text:'#0a4a8c'},
-  {name:'민트',    bg:'#d4f5ec',text:'#0a5c44'},
-  {name:'라벤더',  bg:'#ede8ff',text:'#3d2b9c'},
-  {name:'피치',    bg:'#ffe4d6',text:'#8c3a1a'},
-  {name:'레몬',    bg:'#fef9c3',text:'#7a6a00'},
-  {name:'로즈',    bg:'#ffe4ee',text:'#8c1a3c'},
-  {name:'스틸',    bg:'#e8edf2',text:'#3a4a5c'},
-  {name:'오렌지',  bg:'#fff0d6',text:'#8c5200'},
+/* ══ PALETTE — 24색 ══ */
+const PALETTE=[
+  /* 뉴트럴 */
+  {name:'화이트',   bg:'#FFFFFF', text:'#1C1C1E'},
+  {name:'실버',     bg:'#F2F2F7', text:'#3A3A3C'},
+  {name:'라이트그레이',bg:'#E5E5EA',text:'#3A3A3C'},
+  {name:'차콜',     bg:'#3A3A3C', text:'#F2F2F7'},
+  /* 블루 계열 */
+  {name:'스카이',   bg:'#BDE0FF', text:'#003D6B'},
+  {name:'iOS블루',  bg:'#007AFF', text:'#FFFFFF'},
+  {name:'네이비',   bg:'#1C3A6B', text:'#BDE0FF'},
+  /* 그린 계열 */
+  {name:'민트',     bg:'#C8F5E8', text:'#0A4A30'},
+  {name:'iOS그린',  bg:'#34C759', text:'#FFFFFF'},
+  {name:'포레스트', bg:'#1A4A2E', text:'#C8F5E8'},
+  /* 퍼플 계열 */
+  {name:'라벤더',   bg:'#E8E0FF', text:'#3B1F8C'},
+  {name:'iOS퍼플',  bg:'#AF52DE', text:'#FFFFFF'},
+  {name:'딥퍼플',   bg:'#3B1F8C', text:'#E8E0FF'},
+  /* 핑크/레드 */
+  {name:'로즈',     bg:'#FFE4EE', text:'#7C1034'},
+  {name:'iOS핑크',  bg:'#FF2D55', text:'#FFFFFF'},
+  {name:'크림슨',   bg:'#7C1034', text:'#FFE4EE'},
+  /* 오렌지/옐로 */
+  {name:'피치',     bg:'#FFE8D6', text:'#7A3010'},
+  {name:'iOS오렌지',bg:'#FF9500', text:'#FFFFFF'},
+  {name:'레몬',     bg:'#FFF5C2', text:'#6B5000'},
+  {name:'iOS옐로',  bg:'#FFCC00', text:'#5C4A00'},
+  /* 시안/틸 */
+  {name:'아이스',   bg:'#D6F5FF', text:'#005C7A'},
+  {name:'iOS틸',    bg:'#5AC8FA', text:'#003C5C'},
+  /* 브라운/웜 */
+  {name:'크림',     bg:'#FFF3E0', text:'#5C3800'},
+  {name:'카라멜',   bg:'#D4813A', text:'#FFFFFF'},
 ];
-const CORE_COLOR={bg:'#1d1d1f',text:'#ffffff'};
 
-/* block position for each mid index */
+const MID_TO_BLOCK=[0,1,2,3,5,6,7,8];
 const MID_BLOCK_POS=[[0,0],[0,1],[0,2],[1,0],[1,2],[2,0],[2,1],[2,2]];
-function midOffset(i){return MID_BLOCK_POS[i];}
+/* 블록 4 = center(core). 팔레트에서 선택 가능 */
+const DEFAULT_BLOCK_COLORS=[4,7,10,13,3,16,20,8,11];
+let blockColors=[...DEFAULT_BLOCK_COLORS];
+/* 각 블록 중앙 칸 색상 (9개): 기본 흰색=팔레트 index 0 */
+let midColors=Array(9).fill(0);
+let selectedBlock=null;
+let currentLayer='bg'; /* 'bg' | 'mid' */
 
-/* ── Screen nav ── */
+function blockIdx(br,bc){return br*3+bc;}
+
+/* ══ NAV ══ */
 function goScreen(show,hide){
   if(hide)document.getElementById(hide).classList.remove('active');
   document.getElementById(show).classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
-/* ── Step 1 → 2 ── */
+/* ══ STEP 1→2 ══ */
 function goStep2(){
   const v=document.getElementById('inp-core').value.trim();
   if(!v){alert('목표를 입력해주세요.');return;}
   coreGoal=v;
-  document.getElementById('core-preview').textContent='핵심목표: '+coreGoal;
+  document.getElementById('core-preview').textContent=coreGoal;
   const g=document.getElementById('grid-mids');
   g.innerHTML='';
   for(let i=0;i<8;i++){
-    const wrap=document.createElement('div');
-    wrap.innerHTML=`<div class="cell-label">방안 ${i+1}</div>
-      <textarea class="inp" rows="2" placeholder="방안 ${i+1}" data-mid="${i}">${midGoals[i]}</textarea>`;
-    g.appendChild(wrap);
+    const row=document.createElement('div');
+    row.className='field-row';
+    row.innerHTML=`<div class="field-num">${i+1}</div>
+      <textarea class="field-inp" rows="2" placeholder="방안 ${i+1}">${midGoals[i]}</textarea>`;
+    g.appendChild(row);
   }
   goScreen('s2','s1');
 }
 
-/* ── Step 2 → 3 ── */
+/* ══ STEP 2→3 ══ */
 function goStep3(){
-  const tas=document.querySelectorAll('#grid-mids textarea');
+  const tas=document.querySelectorAll('#grid-mids .field-inp');
   let empty=false;
   tas.forEach((ta,i)=>{midGoals[i]=ta.value.trim();if(!midGoals[i])empty=true;});
   if(empty){alert('8가지 방안을 모두 입력해주세요.');return;}
@@ -346,39 +625,39 @@ function goStep3(){
   goScreen('sub-screen-0','s2');
 }
 
-/* ── Build sub screens ── */
+/* ══ SUB SCREENS ══ */
 function buildSubScreens(){
   const cont=document.getElementById('sub-screens');
   cont.innerHTML='';
   for(let p=0;p<8;p++){
     const div=document.createElement('div');
-    div.className='screen';
-    div.id='sub-screen-'+p;
+    div.className='screen';div.id='sub-screen-'+p;
     const dots=Array.from({length:8},(_,i)=>
       `<div class="dot${i<p?' done':i===p?' active':''}"></div>`).join('');
     div.innerHTML=`
       <div class="step-badge">STEP ${p+3} / 10</div>
-      <h1 class="page-title" style="font-size:23px">"${midGoals[p]}"을<br>이룰 방법은?</h1>
+      <h1 class="page-title" style="font-size:26px;margin-bottom:6px">"${midGoals[p]}"</h1>
+      <p class="page-sub">이 방안을 이룰 8가지 방법을 입력해주세요.</p>
       <div class="progress-dots">${dots}</div>
-      <div class="grid8" id="grid-sub-${p}"></div>
+      <div class="fields-card" id="grid-sub-${p}"></div>
       <div class="nav-row">
         <button class="btn-ghost" onclick="navSub(${p},-1)">← 이전</button>
-        <button class="btn-primary" onclick="navSub(${p},1)">${p===7?'완성하기 ✓':'다음 →'}</button>
+        <button class="btn-primary" onclick="navSub(${p},1)">${p===7?'완성하기 ✓':'다음'}</button>
       </div>`;
     cont.appendChild(div);
     const g=div.querySelector('#grid-sub-'+p);
     for(let j=0;j<8;j++){
-      const w=document.createElement('div');
-      w.innerHTML=`<div class="cell-label">세부방안 ${j+1}</div>
-        <textarea class="inp" rows="2" placeholder="방법 ${j+1}" data-p="${p}" data-j="${j}">${subs[p][j]}</textarea>`;
-      g.appendChild(w);
+      const row=document.createElement('div');
+      row.className='field-row';
+      row.innerHTML=`<div class="field-num">${j+1}</div>
+        <textarea class="field-inp" rows="2" placeholder="방법 ${j+1}">${subs[p][j]}</textarea>`;
+      g.appendChild(row);
     }
   }
 }
 
-/* ── Navigate sub pages ── */
 function navSub(p,dir){
-  const tas=document.querySelectorAll(`#grid-sub-${p} textarea`);
+  const tas=document.querySelectorAll(`#grid-sub-${p} .field-inp`);
   if(dir===1){
     let empty=false;
     tas.forEach((ta,j)=>{subs[p][j]=ta.value.trim();if(!subs[p][j])empty=true;});
@@ -391,130 +670,267 @@ function navSub(p,dir){
   const nextEl=document.getElementById(nextId);
   if(!nextEl){goScreen('s2','sub-screen-'+p);return;}
   goScreen(nextId,'sub-screen-'+p);
-  if(dir===1)buildSubScreens();
 }
 
-/* ── Build result ── */
+/* ══ RESULT ══ */
 function buildResult(){
-  buildColorPicker();
+  selectedBlock=null;
+  currentLayer='bg';
+  document.getElementById('tab-bg').classList.add('active');
+  document.getElementById('tab-mid').classList.remove('active');
+  buildBlockSelector();
+  buildPalette();
   renderGrid();
 }
 
-function buildColorPicker(){
-  const p=document.getElementById('mid-color-picker');
-  p.innerHTML='';
-  MID_COLORS.forEach((c,i)=>{
-    const s=document.createElement('div');
-    s.className='color-swatch'+(i===midColorIdx?' sel':'');
-    s.style.background=c.bg;
-    s.style.borderColor=c.text;
-    s.title=c.name;
-    s.onclick=()=>{midColorIdx=i;buildColorPicker();renderGrid();};
-    p.appendChild(s);
-  });
-  document.getElementById('legend-mid').style.background=MID_COLORS[midColorIdx].bg;
+function switchLayer(layer){
+  currentLayer=layer;
+  selectedBlock=null;
+  document.getElementById('tab-bg').classList.toggle('active',layer==='bg');
+  document.getElementById('tab-mid').classList.toggle('active',layer==='mid');
+  document.getElementById('picker-hint-text').textContent=
+    layer==='bg'?'블록 번호를 선택한 뒤 배경색을 고르세요.':'블록 번호를 선택한 뒤 중앙 칸 색상을 고르세요.';
+  buildBlockSelector();
+  buildPalette();
 }
 
-/* ── Render 9x9 grid ── */
+function buildBlockSelector(){
+  const el=document.getElementById('block-selector');
+  el.innerHTML='';
+  for(let br=0;br<3;br++){
+    for(let bc=0;bc<3;bc++){
+      const bi=blockIdx(br,bc);
+      const isCenter=(br===1&&bc===1);
+      const btn=document.createElement('div');
+      btn.className='bblock'+(selectedBlock===bi?' sel':'');
+      /* 레이어에 따라 표시 색상 다름 */
+      const palIdx=currentLayer==='mid'?midColors[bi]:blockColors[bi];
+      const pc=PALETTE[palIdx];
+      btn.style.background=pc.bg;
+      btn.style.color=pc.text;
+      /* 중앙 레이어일 때: 블록 버튼 안에 중앙 칸 색 표시 */
+      if(currentLayer==='mid'){
+        btn.style.outline='3px solid '+PALETTE[blockColors[bi]].bg;
+        btn.style.outlineOffset='-3px';
+      }
+      btn.onclick=()=>{selectedBlock=bi;buildBlockSelector();};
+      if(isCenter) btn.style.fontWeight='800';
+      btn.textContent=String(bi+1);
+      el.appendChild(btn);
+    }
+  }
+}
+
+function buildPalette(){
+  const el=document.getElementById('palette');
+  el.innerHTML='';
+  PALETTE.forEach((c,i)=>{
+    const s=document.createElement('div');
+    s.className='pal-swatch';
+    s.style.background=c.bg;
+    s.title=c.name;
+    s.onclick=()=>{
+      if(selectedBlock===null){alert('먼저 위의 블록 번호를 선택해주세요.');return;}
+      if(currentLayer==='bg') blockColors[selectedBlock]=i;
+      else midColors[selectedBlock]=i;
+      document.querySelectorAll('.pal-swatch').forEach((sw,idx)=>{
+        sw.classList.toggle('sel',idx===i);
+      });
+      buildBlockSelector();
+      renderGrid();
+    };
+    el.appendChild(s);
+  });
+}
+
+/* ══ RENDER GRID ══ */
 function renderGrid(){
   const g=document.getElementById('mandala');
   g.innerHTML='';
-  const cells=Array.from({length:9},()=>Array(9).fill(null));
 
-  /* center block */
-  cells[4][4]={text:coreGoal,type:'core'};
-  for(let i=0;i<8;i++){
-    const [dr,dc]=midOffset(i);
-    cells[3+dr][3+dc]={text:midGoals[i],type:'mid',midIdx:i};
-  }
+  const cells=Array.from({length:9},()=>Array(9).fill(''));
+  const cellType=Array.from({length:9},()=>Array(9).fill('sub'));
+  const cellMi=Array.from({length:9},()=>Array(9).fill(-1));
+  const cellSi=Array.from({length:9},()=>Array(9).fill(-1));
+  const cellBi=Array.from({length:9},()=>Array(9).fill(4));
 
-  /* 8 outer blocks */
+  // center block
+  for(let r=3;r<6;r++)for(let c=3;c<6;c++)cellBi[r][c]=4;
+  cells[4][4]=coreGoal; cellType[4][4]='core';
+  [[0,0],[0,1],[0,2],[1,0],[1,2],[2,0],[2,1],[2,2]].forEach(([dr,dc],i)=>{
+    cells[3+dr][3+dc]=midGoals[i];
+    cellType[3+dr][3+dc]='mid';
+    cellMi[3+dr][3+dc]=i;
+  });
+
+  // outer blocks
   for(let m=0;m<8;m++){
     const [br,bc]=MID_BLOCK_POS[m];
+    const bi=MID_TO_BLOCK[m];
     const br3=br*3,bc3=bc*3;
-    cells[br3+1][bc3+1]={text:midGoals[m],type:'mid',midIdx:m};
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++)cellBi[br3+r][bc3+c]=bi;
+    cells[br3+1][bc3+1]=midGoals[m];
+    cellType[br3+1][bc3+1]='mid';
+    cellMi[br3+1][bc3+1]=m;
     let si=0;
     for(let r=0;r<3;r++)for(let c=0;c<3;c++){
       if(r===1&&c===1)continue;
-      cells[br3+r][bc3+c]={text:subs[m][si],type:'sub',midIdx:m,subIdx:si};
+      cells[br3+r][bc3+c]=subs[m][si];
+      cellMi[br3+r][bc3+c]=m;
+      cellSi[br3+r][bc3+c]=si;
       si++;
     }
   }
 
-  const mc=MID_COLORS[midColorIdx];
   for(let r=0;r<9;r++){
     for(let c=0;c<9;c++){
-      const cell=cells[r][c]||{text:'',type:'sub'};
       const div=document.createElement('div');
-      div.className='mc'+(cell.type==='core'?' core':cell.type==='mid'?' mid':'');
+      const bi=cellBi[r][c];
+      const type=cellType[r][c];
+      let cls='mc';
+      if(type==='core')cls+=' core';
+      else if(type==='mid')cls+=' mid';
+      if(c===2||c===5)cls+=' bdr';
+      if(r===2||r===5)cls+=' bdb';
+      div.className=cls;
+
+      {
+        /* 각 블록의 정중앙 1칸(type==='core' 또는 type==='mid')만 midColors
+           블록5(center)의 core칸 → midColors[4]
+           블록5의 주변 mid칸(중간목표) → blockColors[4]
+           다른 블록의 mid칸(중간목표) → midColors[bi]
+           다른 블록의 sub칸 → blockColors[bi] */
+        const isCenterCell=(type==='core')||(type==='mid'&&bi!==4);
+        const palIdx=isCenterCell?midColors[bi]:blockColors[bi];
+        const pal=PALETTE[palIdx];
+        div.style.background=pal.bg;
+        div.style.color=pal.text;
+      }
+
+      const span=document.createElement('div');
+      span.className='mc-text';
+      span.textContent=cells[r][c]||'';
+      div.appendChild(span);
+
       div.dataset.r=r;div.dataset.c=c;
-      div.dataset.type=cell.type;
-      if(cell.midIdx!==undefined)div.dataset.midIdx=cell.midIdx;
-      if(cell.subIdx!==undefined)div.dataset.subIdx=cell.subIdx;
-      if(cell.type==='core'){div.style.background=CORE_COLOR.bg;div.style.color=CORE_COLOR.text;}
-      else if(cell.type==='mid'){div.style.background=mc.bg;div.style.color=mc.text;}
-      div.textContent=cell.text||'';
+      div.dataset.type=type;div.dataset.bi=bi;
+      if(cellMi[r][c]>=0)div.dataset.mi=cellMi[r][c];
+      if(cellSi[r][c]>=0)div.dataset.si=cellSi[r][c];
       div.onclick=startEdit;
       g.appendChild(div);
     }
   }
+  // 렌더 후 정사각형 강제: 가장 큰 자연 높이 기준으로 모든 칸 통일
+  requestAnimationFrame(squarifyGrid);
 }
 
-/* ── Inline cell edit ── */
+function squarifyGrid(){
+  const g=document.getElementById('mandala');
+  const cells=g.querySelectorAll('.mc');
+  if(!cells.length)return;
+
+  /* 칸 너비 = 정사각형 목표 크기 (aspect-ratio:1/1 로 이미 고정됨) */
+  const cellW=cells[0].getBoundingClientRect().width;
+  if(cellW<=0)return;
+
+  const MAX_FS=11;  /* 최대 글씨 크기(px) */
+  const MIN_FS=5;   /* 최소 글씨 크기(px) */
+  const PAD=6;      /* 상하 패딩 합계 */
+
+  cells.forEach(cell=>{
+    const span=cell.querySelector('.mc-text');
+    if(!span)return;
+    const text=span.textContent;
+    if(!text.trim()){span.style.fontSize=MAX_FS+'px';return;}
+
+    /* 이진탐색으로 칸 안에 딱 맞는 font-size 찾기 */
+    let lo=MIN_FS, hi=MAX_FS, best=MIN_FS;
+    while(lo<=hi){
+      const mid=Math.floor((lo+hi)/2);
+      span.style.fontSize=mid+'px';
+      /* scrollHeight: 텍스트 실제 높이 */
+      const sh=span.scrollHeight;
+      if(sh<=(cellW-PAD)){
+        best=mid;
+        lo=mid+1;
+      } else {
+        hi=mid-1;
+      }
+    }
+    span.style.fontSize=best+'px';
+  });
+
+  /* 리사이즈 시 재계산 (한 번만 등록) */
+  if(!g._rl){
+    g._rl=true;
+    window.addEventListener('resize',()=>requestAnimationFrame(squarifyGrid));
+  }
+}
+
+/* ══ INLINE EDIT ══ */
 function startEdit(e){
   const div=e.currentTarget;
   if(div.querySelector('.mc-edit'))return;
+  const span=div.querySelector('.mc-text');
+  const cur=span?span.textContent:'';
+  if(span)span.style.display='none';
   const ta=document.createElement('textarea');
-  ta.className='mc-edit';
-  ta.value=div.textContent;
-  div.textContent='';
-  div.appendChild(ta);
-  ta.focus();
+  ta.className='mc-edit';ta.value=cur;
+  div.appendChild(ta);ta.focus();
   ta.onblur=()=>{
     const v=ta.value.trim();
     div.removeChild(ta);
-    div.textContent=v;
+    if(span){span.textContent=v;span.style.display='';}
     const type=div.dataset.type;
-    const mi=parseInt(div.dataset.midIdx);
-    const si=parseInt(div.dataset.subIdx);
+    const mi=parseInt(div.dataset.mi);
+    const si=parseInt(div.dataset.si);
     if(type==='core')coreGoal=v;
-    else if(type==='mid'){midGoals[mi]=v;}
-    else subs[mi][si]=v;
+    else if(type==='mid'&&mi>=0)midGoals[mi]=v;
+    else if(mi>=0&&si>=0)subs[mi][si]=v;
   };
   ta.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();ta.blur();}};
 }
 
-/* ── Export / Share ── */
+/* ══ EXPORT / SHARE ══ */
 function downloadJPG(){
   const el=document.getElementById('mandala');
-  html2canvas(el,{scale:2,backgroundColor:'#cccccc',useCORS:true}).then(canvas=>{
+  html2canvas(el,{scale:2,backgroundColor:'#1C1C1E',useCORS:true}).then(canvas=>{
     const a=document.createElement('a');
     a.download='mandalart.jpg';
     a.href=canvas.toDataURL('image/jpeg',0.95);
     a.click();
   });
 }
-
 function copyURL(){
   const url=window.location.href;
   if(navigator.clipboard){
-    navigator.clipboard.writeText(url).then(()=>alert('URL이 복사되었습니다.\n공유하고 싶은 곳에 붙여넣기 해주세요.'));
+    navigator.clipboard.writeText(url).then(()=>alert('URL이 복사되었습니다.'));
   } else {
     prompt('아래 URL을 복사하세요:',url);
   }
 }
-
 function shareKakao(){
-  alert('JPG를 저장한 뒤 카카오톡에서 공유해주세요!\n\n핵심목표: '+coreGoal);
+  const text='나의 만다라트 목표: '+coreGoal+'\n#만다라트 #목표관리';
+  const a=document.createElement('a');
+  a.href='kakaolink://send?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(window.location.href);
+  a.click();
+  setTimeout(()=>{
+    window.open('https://sharer.kakao.com/talk/friends/picker/link','_blank');
+  },800);
 }
-
 function shareInsta(){
-  alert('JPG를 저장한 뒤 인스타그램 앱에서 공유해주세요!');
+  const isMobile=/iPhone|iPad|Android/i.test(navigator.userAgent);
+  if(isMobile){
+    downloadJPG();
+    setTimeout(()=>{window.location.href='instagram://camera';},1000);
+  } else {
+    downloadJPG();
+    alert('JPG를 저장한 뒤 인스타그램 앱에서 업로드해주세요.');
+  }
 }
-
 function shareX(){
   const text=encodeURIComponent('나의 만다라트 목표: '+coreGoal+'\n#만다라트 #목표관리 #Mandalart');
-  window.open('https://twitter.com/intent/tweet?text='+text,'_blank');
+  window.open('https://twitter.com/intent/tweet?text='+text+'&url='+encodeURIComponent(window.location.href),'_blank');
 }
 </script>
 </body>
